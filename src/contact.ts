@@ -62,9 +62,9 @@ const link = (href: string, className: string, icon: string, label: string, sub:
   </a>`;
 
 const MARKUP = `
-  <aside id="contact" class="contact-wrap" aria-label="Project info">
+  <aside id="contact" class="contact-wrap" aria-label="项目信息">
     <div class="contact">
-      <button class="contact__toggle" type="button" aria-label="Hide project info" title="Hide">
+      <button class="contact__toggle" type="button" aria-label="收起项目信息" title="收起">
         <span class="contact__toggle-bar"></span>
       </button>
 
@@ -75,28 +75,28 @@ const MARKUP = `
           </span>
         </div>
         <div class="contact__who">
-          <span class="contact__status"><i></i>3D Web Configurator</span>
-          <span class="contact__name">Procedural Buildings</span>
-          <span class="contact__role">Blender Geometry Nodes &rarr; Three.js</span>
+          <span class="contact__status"><i></i>三维建筑配置器</span>
+          <span class="contact__name">程序化建筑</span>
+          <span class="contact__role">Blender 几何节点 &rarr; Three.js</span>
         </div>
       </div>
 
       <div class="contact__rule"><b></b></div>
 
       <p class="contact__note">
-        Real-time Parisian, New York &amp; Chinese procedural buildings in Three.js.
+        用 Three.js 实时生成巴黎、纽约和中国风格的建筑。
       </p>
 
       <div class="contact__links">
-        ${link(REPO_URL, "contact__link--code", ICON_GITHUB, "Source Code", "SugarVei &middot; GitHub")}
-        ${link(PORTFOLIO_URL, "contact__link--site", ICON_PORTFOLIO, "SugarV Portfolio", "works.sugarv.mom")}
-        ${link(UPSTREAM_URL, "contact__link--x", ICON_CREDIT, "Original Project", "achrefelouafi &middot; MIT Credit")}
+        ${link(REPO_URL, "contact__link--code", ICON_GITHUB, "源代码", "SugarVei &middot; GitHub")}
+        ${link(PORTFOLIO_URL, "contact__link--site", ICON_PORTFOLIO, "SugarV 作品集", "works.sugarv.mom")}
+        ${link(UPSTREAM_URL, "contact__link--x", ICON_CREDIT, "原始项目", "achrefelouafi &middot; MIT 许可")}
       </div>
     </div>
 
     <a class="contact__code-pill" href="${REPO_URL}" target="_blank" rel="noopener noreferrer"
-      aria-label="View source code on GitHub">
-      ${ICON_GITHUB}<span>Source code</span>
+      aria-label="在 GitHub 上查看源代码">
+      ${ICON_GITHUB}<span>源代码</span>
     </a>
   </aside>`;
 
@@ -143,8 +143,8 @@ export class ContactCard {
   setCollapsed(collapsed: boolean, silent = false): void {
     this.collapsed = collapsed;
     this.root.classList.toggle("is-collapsed", collapsed);
-    this.toggle.setAttribute("aria-label", collapsed ? "Show project info" : "Hide project info");
-    this.toggle.title = collapsed ? "Project info" : "Hide";
+    this.toggle.setAttribute("aria-label", collapsed ? "展开项目信息" : "收起项目信息");
+    this.toggle.title = collapsed ? "项目信息" : "收起";
     if (!silent) writeCollapsed(collapsed);
   }
 

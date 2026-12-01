@@ -181,8 +181,7 @@ html body > .lil-gui.autoPlace {
 .contact__name {
   font-size: 15px;
   font-weight: 600;
-  letter-spacing: .34em;
-  text-transform: uppercase;
+  letter-spacing: .08em;
   color: var(--contact-ink-strong);
   line-height: 1.2;
 }
@@ -480,7 +479,7 @@ html body > .lil-gui.autoPlace {
 
 /* the busy pill's shape, so the label belongs to the same family */
 .contact-wrap.is-collapsed .contact__toggle::after {
-  content: "Project info";
+  content: attr(title);
   position: absolute;
   top: 50%;
   right: calc(100% + 10px);

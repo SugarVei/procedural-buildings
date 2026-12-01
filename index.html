@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="en">
+<html lang="zh-CN">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Procedural Buildings · SugarV</title>
+    <title>程序化建筑 · SugarV</title>
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%231f242b'/%3E%3Cpath d='M5 19V10l5-2.5V19H5Zm5 0V5l5 2v12h-5Zm5 0v-8l4 1.5V19h-4Z' fill='%23e2c08d'/%3E%3C/svg%3E" />
     <style>
       * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -60,7 +60,7 @@
         background: radial-gradient(50% 50% at 50% 0%, rgba(40, 48, 60, .16), transparent 70%);
       }
       .pl-title {
-        font-size: 12px; letter-spacing: .42em; text-transform: uppercase; font-weight: 600;
+        font-size: 12px; letter-spacing: .22em; font-weight: 600;
         text-align: center; color: #262b33;
       }
       .pl-sub {
@@ -113,7 +113,7 @@
   </head>
   <body>
     <div id="app"></div>
-    <div id="preloader" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Loading">
+    <div id="preloader" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="加载进度">
       <div class="pl-wrap">
         <div class="pl-city">
           <div class="pl-shadow"></div>
@@ -121,14 +121,14 @@
           <div class="pl-ground"></div>
         </div>
         <div>
-          <div class="pl-title">Procedural Buildings</div>
-          <div class="pl-sub"><span>Paris</span><span>New York</span><span>中国</span></div>
+          <div class="pl-title">程序化建筑</div>
+          <div class="pl-sub"><span>巴黎</span><span>纽约</span><span>中国</span></div>
         </div>
         <div class="pl-bar"><i id="pl-fill"></i><b></b></div>
-        <div class="pl-row"><span class="pl-step" id="pl-step">streaming assets</span><span class="pl-pct" id="pl-pct">0<small>%</small></span></div>
+        <div class="pl-row"><span class="pl-step" id="pl-step">正在加载资源…</span><span class="pl-pct" id="pl-pct">0<small>%</small></span></div>
       </div>
     </div>
-    <div id="busy"><i></i><span>evaluating the graph…</span></div>
+    <div id="busy"><i></i><span>正在更新建筑…</span></div>
     <script>
       // the preloader's massing model, before the app module loads: each block
       // extrudes once the progress passes its threshold (--t)

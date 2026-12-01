@@ -24,6 +24,7 @@ import { nycSpace } from "./nyc/shadergraph";
 import { BusyPill, nextFrame, Preloader, trackNetwork } from "./preloader";
 import { FrenchStreet } from "./street";
 import { ContactCard } from "./contact";
+import { graphDescription, graphInputLabel, graphMenuOptions, graphPanelLabel } from "./graph-labels";
 
 // the loading screen is up from the first frame (index.html); the app fills it in
 const isEmbedded = window.self !== window.top || new URLSearchParams(location.search).has("embed");
@@ -74,6 +75,9 @@ const params: BuildingParams = defaultParams();
 type BuildingKind = "French" | "New York" | "Chinese";
 type GraphKind = Exclude<BuildingKind, "French">;
 const which = { building: "French" as BuildingKind };
+const BUILDING_LABELS: Record<BuildingKind, string> = {
+  French: "巴黎建筑", "New York": "纽约建筑", Chinese: "中式建筑",
+};
 const graphLoaders: Record<GraphKind, (base: string) => Promise<GraphBuilding>> = {
   "New York": base => NycBuilding.load(base),
   Chinese: base => CnBuilding.load(base),
@@ -337,25 +341,26 @@ function goShot(shot: Shot, seconds = 2.4): void {
 }
 
 // ---- GUI ----
-const gui = new GUI({ title: "procedural buildings · lighting set" });
+const gui = new GUI({ title: "程序化建筑 · 场景设置" });
 if (isEmbedded) gui.close();
-gui.add(which, "building", ["French", "New York", "Chinese"]).name("🏙 building").onChange(() => void switchBuilding());
+const buildingOptions = Object.fromEntries(Object.entries(BUILDING_LABELS).map(([value, label]) => [label, value]));
+gui.add(which, "building", buildingOptions).name("🏙 建筑风格").onChange(() => void switchBuilding());
 
 // the FR_Procedural_Building modifier inputs (same names / ranges as the .blend)
-const fBuild = gui.addFolder("building");
-fBuild.add(params, "baysX", 1, 20, 1).name("bays X");
-fBuild.add(params, "baysY", 1, 20, 1).name("bays Y");
-fBuild.add(params, "floors", 2, 12, 1).name("floors");
-fBuild.add(params, "dormers").name("dormers");
-fBuild.add(params, "balcony", { Existing: "existing", Exterior: "exterior" }).name("balcony type");
+const fBuild = gui.addFolder("巴黎建筑参数");
+fBuild.add(params, "baysX", 1, 20, 1).name("开间数（X 轴）");
+fBuild.add(params, "baysY", 1, 20, 1).name("开间数（Y 轴）");
+fBuild.add(params, "floors", 2, 12, 1).name("楼层数");
+fBuild.add(params, "dormers").name("屋顶老虎窗");
+fBuild.add(params, "balcony", { 原有阳台: "existing", 外挑阳台: "exterior" }).name("阳台类型");
 fBuild.add(params, "detailPattern", {
-  Off: "off", "Same on All Floors": "same", "Alternate per Floor": "alternate", "Random per Floor": "random",
-}).name("detail pattern");
+  关闭: "off", 各层相同: "same", 逐层交替: "alternate", 逐层随机: "random",
+}).name("立面装饰分布");
 fBuild.add(params, "detailStyle", {
-  "Refends (Banded Ashlar)": "refends", Pilasters: "pilasters", "Ornamented Panels": "ornamented",
-}).name("detail style");
-fBuild.add(params, "detailSeed", 0, 100, 1).name("detail seed");
-fBuild.add(params, "detailDepth", 0, 3, 0.01).name("detail depth");
+  横纹石砌: "refends", 壁柱: "pilasters", 雕饰面板: "ornamented",
+}).name("立面装饰样式");
+fBuild.add(params, "detailSeed", 0, 100, 1).name("装饰随机种子");
+fBuild.add(params, "detailDepth", 0, 3, 0.01).name("装饰凹凸深度");
 fBuild.onChange(() => regenerate());
 
 // the FR_Interior_Rooms / FR_Interior_Curtains modifier inputs
@@ -363,25 +368,25 @@ const setVisible = (name: string, v: boolean) => {
   const o = building?.getObjectByName(name);
   if (o) o.visible = v;
 };
-const fInt = gui.addFolder("interiors");
-fInt.add(view, "interiors").name("rooms").onChange((v: boolean) => setVisible("rooms", v));
-fInt.add(view, "curtains").name("curtains").onChange((v: boolean) => setVisible("curtains", v));
-fInt.add(params, "roomSeed", 0, 100, 1).name("room seed").onChange(() => regenerate());
-fInt.add(params, "maxDepth", 1, 12, 0.1).name("max depth").onChange(() => regenerate());
-fInt.add(params, "curtainSeed", 0, 100, 1).name("curtain seed").onChange(() => regenerate());
-fInt.add(params, "noCurtainChance", 0, 1, 0.01).name("no curtain chance").onChange(() => regenerate());
-fInt.add(params, "closedChance", 0, 1, 0.01).name("closed chance").onChange(() => regenerate());
+const fInt = gui.addFolder("室内与窗帘");
+fInt.add(view, "interiors").name("显示室内").onChange((v: boolean) => setVisible("rooms", v));
+fInt.add(view, "curtains").name("显示窗帘").onChange((v: boolean) => setVisible("curtains", v));
+fInt.add(params, "roomSeed", 0, 100, 1).name("室内随机种子").onChange(() => regenerate());
+fInt.add(params, "maxDepth", 1, 12, 0.1).name("房间最大进深").onChange(() => regenerate());
+fInt.add(params, "curtainSeed", 0, 100, 1).name("窗帘随机种子").onChange(() => regenerate());
+fInt.add(params, "noCurtainChance", 0, 1, 0.01).name("无窗帘概率").onChange(() => regenerate());
+fInt.add(params, "closedChance", 0, 1, 0.01).name("窗帘闭合概率").onChange(() => regenerate());
 fInt.close();
 
 // the graph buildings' modifier inputs — filled from each graph's interface once loaded
 const graphFolders: Record<GraphKind, GUI> = {
-  "New York": gui.addFolder("building · New York"),
-  Chinese: gui.addFolder("building · Chinese"),
+  "New York": gui.addFolder("纽约建筑参数"),
+  Chinese: gui.addFolder("中式建筑参数"),
 };
 for (const f of Object.values(graphFolders)) f.hide();
 
 /** a graph building re-evaluates on the main thread: show the pill while it does */
-const reevaluate = (kind: GraphKind) => busy.run(`${kind} · evaluating the graph…`, regenerate);
+const reevaluate = (kind: GraphKind) => busy.run(`${BUILDING_LABELS[kind]} · 正在更新模型…`, regenerate);
 
 function buildGraphGui(kind: GraphKind, n: GraphBuilding, folder: GUI): void {
   const folders = new Map<string, GUI>();
@@ -394,13 +399,14 @@ function buildGraphGui(kind: GraphKind, n: GraphBuilding, folder: GUI): void {
   for (const i of n.inputs) {
     let f = folders.get(i.panel);
     if (!f) {
-      f = folder.addFolder(i.panel || "general");
+      f = folder.addFolder(graphPanelLabel(i.panel));
       if (folders.size) f.close();
       folders.set(i.panel, f);
     }
     const bounded = i.min !== undefined && i.max !== undefined && Math.abs(i.min) < 1e6 && Math.abs(i.max) < 1e6;
+    let label = graphInputLabel(i.name, i.panel);
     let c;
-    if (i.type === "menu") c = f.add(n.params, i.name, i.options ?? []);
+    if (i.type === "menu") c = f.add(n.params, i.name, graphMenuOptions(i.options ?? []));
     else if (i.type === "bool" || i.type === "string") c = f.add(n.params, i.name);
     else if (i.type === "color") {
       // Blender colors are linear; the picker shows sRGB (three's Color converts)
@@ -410,10 +416,11 @@ function buildGraphGui(kind: GraphKind, n: GraphBuilding, folder: GUI): void {
         get hex() { return "#" + col.setRGB(rgba()[0], rgba()[1], rgba()[2]).getHexString(); },
         set hex(h: string) { col.set(h); n.params[i.name] = [col.r, col.g, col.b, rgba()[3] ?? 1]; },
       };
-      c = f.addColor(proxy, "hex").name(i.name).listen();
+      c = f.addColor(proxy, "hex").listen();
     } else if (i.subtype === "ANGLE" && bounded) {
       const proxy = { v: Number(n.params[i.name]) * DEG };
-      c = f.add(proxy, "v", i.min! * DEG, i.max! * DEG, 0.5).name(`${i.name} °`)
+      label += "（°）";
+      c = f.add(proxy, "v", i.min! * DEG, i.max! * DEG, 0.5)
         .onChange((v: number) => (n.params[i.name] = v / DEG));
       c.listen();
     } else if (bounded) {
@@ -423,9 +430,10 @@ function buildGraphGui(kind: GraphKind, n: GraphBuilding, folder: GUI): void {
     } else {
       c = f.add(n.params, i.name).step(i.type === "int" ? 1 : 0.01); // seeds: free number fields
     }
-    c.onFinishChange(regen);
-    const note = i.type === "string" ? "characters without an exported glyph are left out" : "";
-    if (i.description || note) c.domElement.title = [i.description, note].filter(Boolean).join(" · ");
+    c.name(label).onFinishChange(regen);
+    const note = i.type === "string" ? "模型字库中没有的字符会被省略。" : "";
+    const tooltip = [graphDescription(i.description), note].filter(Boolean).join(" ");
+    if (tooltip) c.domElement.title = tooltip;
   }
   folder.add({
     reset: () => {
@@ -433,7 +441,7 @@ function buildGraphGui(kind: GraphKind, n: GraphBuilding, folder: GUI): void {
       folder.controllersRecursive().forEach(c => c.updateDisplay());
       void reevaluate(kind);
     },
-  }, "reset").name("↺ reset to .blend values");
+  }, "reset").name("↺ 恢复 Blender 默认值");
 }
 
 /** load a graph building's data once: compile + wet its materials, fill its GUI */
@@ -460,12 +468,12 @@ async function switchBuilding(): Promise<void> {
   fInt.show(kind === "French");
   for (const [k, f] of Object.entries(graphFolders)) f.show(k === kind);
   if (kind !== "French" && !graphs[kind]) {
-    busy.show(`loading the ${kind} building…`);
+    busy.show(`正在加载${BUILDING_LABELS[kind]}…`);
     try {
       await prepareGraph(kind);
     } catch (err) {
       console.error(err);
-      busy.show(`failed to load the ${kind} building: ${err}`);
+      busy.show(`${BUILDING_LABELS[kind]}加载失败：${err}`);
       return;
     }
     busy.hide();
@@ -473,7 +481,7 @@ async function switchBuilding(): Promise<void> {
   }
   if (!warmDone.has(kind)) {
     // its shaders are still compiling in the background: wait for them (not a frozen frame)
-    busy.show(`${kind} · preparing shaders…`);
+    busy.show(`${BUILDING_LABELS[kind]} · 正在准备着色器…`);
     await nextFrame();
     await warm(kind);
     busy.hide();
@@ -487,103 +495,110 @@ async function switchBuilding(): Promise<void> {
 // lighting set: mood + key / fill / rim / practicals / atmosphere
 studio.addGui(gui);
 
-const fCam = gui.addFolder("🎥 camera");
-fCam.add(cam, "shot", SHOTS).name("shot").onChange((s: Shot) => goShot(s)).listen();
-fCam.add({ replay: () => goShot(cam.shot) }, "replay").name("▶ fly to shot");
-fCam.add(cam, "autoOrbit").name("auto orbit").onChange((v: boolean) => (controls.autoRotate = v));
-fCam.add(cam, "orbitSpeed", -2, 2, 0.01).name("orbit speed").onChange((v: number) => (controls.autoRotateSpeed = v));
-fCam.add(cam, "fov", 12, 75, 0.5).name("field of view °").onChange((v: number) => {
+const fCam = gui.addFolder("🎥 摄影机");
+const shotLabels: Record<Shot, string> = {
+  "Hero ¾": "斜侧全景", "Street level": "街道视角", "Worm's-eye": "低机位仰视",
+  Aerial: "高空俯视", "Facade detail": "立面特写", Profile: "侧面视角",
+};
+const shotOptions = Object.fromEntries(SHOTS.map(value => [shotLabels[value], value]));
+fCam.add(cam, "shot", shotOptions).name("镜头预设").onChange((s: Shot) => goShot(s)).listen();
+fCam.add({ replay: () => goShot(cam.shot) }, "replay").name("▶ 转到预设机位");
+fCam.add(cam, "autoOrbit").name("自动环绕").onChange((v: boolean) => (controls.autoRotate = v));
+fCam.add(cam, "orbitSpeed", -2, 2, 0.01).name("环绕速度").onChange((v: number) => (controls.autoRotateSpeed = v));
+fCam.add(cam, "fov", 12, 75, 0.5).name("视角（°）").onChange((v: number) => {
   director.stop();
   camera.fov = v;
   camera.updateProjectionMatrix();
 }).listen();
-fCam.add(cam, "letterbox", Object.keys(LETTERBOX)).name("letterbox")
+fCam.add(cam, "letterbox", {
+  关闭: "off", "1.85 : 1": "1.85 : 1", "2.39 : 1": "2.39 : 1", "2.76 : 1": "2.76 : 1",
+} satisfies Record<string, Letterbox>).name("电影画幅")
   .onChange((v: Letterbox) => (post.letterbox = LETTERBOX[v]));
-const fDof = fCam.addFolder("depth of field");
-fDof.add(cam, "dof").name("enabled").onChange((v: boolean) => (post.bokeh.enabled = v));
-fDof.add(cam, "autofocus").name("focus on target");
-fDof.add(post.bokehUniforms["focus"], "value", 1, 200, 0.1).name("focus distance").listen();
-fDof.add(cam, "aperture", 0, 0.004, 0.00005).name("aperture").onChange((v: number) => (post.bokehUniforms["aperture"].value = v));
-fDof.add(cam, "maxBlur", 0, 0.02, 0.0005).name("max blur").onChange((v: number) => (post.bokehUniforms["maxblur"].value = v));
+const fDof = fCam.addFolder("景深");
+fDof.add(cam, "dof").name("启用").onChange((v: boolean) => (post.bokeh.enabled = v));
+fDof.add(cam, "autofocus").name("对焦于目标");
+fDof.add(post.bokehUniforms["focus"], "value", 1, 200, 0.1).name("对焦距离").listen();
+fDof.add(cam, "aperture", 0, 0.004, 0.00005).name("光圈").onChange((v: number) => (post.bokehUniforms["aperture"].value = v));
+fDof.add(cam, "maxBlur", 0, 0.02, 0.0005).name("最大模糊").onChange((v: number) => (post.bokehUniforms["maxblur"].value = v));
 fDof.close();
 
-const fPost = gui.addFolder("✨ post");
+const fPost = gui.addFolder("✨ 后期效果");
 const aoState = { enabled: true };
-fPost.add(aoState, "enabled").name("ambient occlusion").onChange((v: boolean) => (post.ao.enabled = v));
-fPost.add(post.ao, "blendIntensity", 0, 1.5, 0.01).name("AO strength");
+fPost.add(aoState, "enabled").name("环境光遮蔽").onChange((v: boolean) => (post.ao.enabled = v));
+fPost.add(post.ao, "blendIntensity", 0, 1.5, 0.01).name("遮蔽强度");
 studio.addGradeGui(fPost);
-fPost.add(cam, "chroma", 0, 0.01, 0.0001).name("chromatic aberration")
+fPost.add(cam, "chroma", 0, 0.01, 0.0001).name("色差")
   .onChange((v: number) => (post.gradeUniforms["uChroma"].value = v));
 fPost.close();
 
 // ---- snow GUI (master toggle + snowfall + accumulation) ----
-const fSnow = gui.addFolder("snow");
-fSnow.add(snowState, "enabled").name("enabled").onChange(applySnowEnabled);
-const fFall = fSnow.addFolder("snowfall");
-fFall.add(snowState, "density", 0, 1, 0.01).name("density").onChange((v: number) => snow.setDensity(v));
-fFall.add(snow.uniforms.uSpeed, "value", 0.5, 12, 0.1).name("fall speed");
-fFall.add(snow.uniforms.uSize, "value", 0.01, 0.25, 0.001).name("flake size");
-fFall.add(snow.uniforms.uSway, "value", 0, 3, 0.01).name("sway");
-fFall.add(snow.uniforms.uOpacity, "value", 0, 1, 0.01).name("opacity");
-fFall.addColor({ c: "#ffffff" }, "c").name("color").onChange((v: string) => snow.uniforms.uColor.value.set(v));
-fFall.add(snow.uniforms.uVolume.value, "y", 10, 80, 1).name("fall height");
-fFall.add(wind, "strength", 0, 25, 0.1).name("wind").onChange(applyWind);
-fFall.add(wind, "direction", 0, 360, 1).name("wind dir").onChange(applyWind);
+const fSnow = gui.addFolder("雪景");
+fSnow.add(snowState, "enabled").name("启用").onChange(applySnowEnabled);
+const fFall = fSnow.addFolder("降雪");
+fFall.add(snowState, "density", 0, 1, 0.01).name("密度").onChange((v: number) => snow.setDensity(v));
+fFall.add(snow.uniforms.uSpeed, "value", 0.5, 12, 0.1).name("下落速度");
+fFall.add(snow.uniforms.uSize, "value", 0.01, 0.25, 0.001).name("雪花大小");
+fFall.add(snow.uniforms.uSway, "value", 0, 3, 0.01).name("飘动幅度");
+fFall.add(snow.uniforms.uOpacity, "value", 0, 1, 0.01).name("不透明度");
+fFall.addColor({ c: "#ffffff" }, "c").name("颜色").onChange((v: string) => snow.uniforms.uColor.value.set(v));
+fFall.add(snow.uniforms.uVolume.value, "y", 10, 80, 1).name("下落高度");
+fFall.add(wind, "strength", 0, 25, 0.1).name("风力").onChange(applyWind);
+fFall.add(wind, "direction", 0, 360, 1).name("风向（°）").onChange(applyWind);
 fFall.close();
-const fAccum = fSnow.addFolder("accumulation");
-fAccum.add(accumU.uSnowCoverage, "value", 0, 1, 0.01).name("coverage");
-fAccum.add(accumU.uSnowScale, "value", 0.1, 4, 0.01).name("patch scale");
-fAccum.add(accumU.uSnowEdge, "value", 0.01, 0.4, 0.005).name("patch softness");
-fAccum.add(accumU.uSnowHeightVar, "value", 0, 2, 0.01).name("height variation");
-fAccum.add(accumU.uSnowSeed.value, "x", -50, 50, 0.1).name("seed x").listen();
-fAccum.add(accumU.uSnowSeed.value, "y", -50, 50, 0.1).name("seed y").listen();
+const fAccum = fSnow.addFolder("积雪");
+fAccum.add(accumU.uSnowCoverage, "value", 0, 1, 0.01).name("覆盖率");
+fAccum.add(accumU.uSnowScale, "value", 0.1, 4, 0.01).name("斑块尺度");
+fAccum.add(accumU.uSnowEdge, "value", 0.01, 0.4, 0.005).name("边缘柔和度");
+fAccum.add(accumU.uSnowHeightVar, "value", 0, 2, 0.01).name("高度变化");
+fAccum.add(accumU.uSnowSeed.value, "x", -50, 50, 0.1).name("随机种子 X").listen();
+fAccum.add(accumU.uSnowSeed.value, "y", -50, 50, 0.1).name("随机种子 Y").listen();
 fAccum.add({ randomize: () => accumU.uSnowSeed.value.set((Math.random() - 0.5) * 100, (Math.random() - 0.5) * 100) },
-  "randomize").name("🎲 randomize seed");
-fAccum.add(accumU.uSnowFlatThreshold, "value", 0, 1, 0.01).name("flatness");
-fAccum.addColor({ c: "#eaf1ff" }, "c").name("color").onChange((v: string) => accumU.uSnowColor.value.set(v));
-fAccum.add(accumU.uSnowRoughness, "value", 0.3, 1, 0.01).name("roughness");
-fAccum.add(accumU.uSnowBump, "value", 0, 1.5, 0.01).name("relief strength");
-fAccum.add(accumU.uSnowBumpScale, "value", 0.5, 8, 0.05).name("relief scale");
-fAccum.add(accumU.uSnowSparkle, "value", 0, 1, 0.01).name("sparkle");
-fAccum.add(accumU.uSnowSparkleScale, "value", 30, 300, 1).name("sparkle density");
+  "randomize").name("🎲 更换随机种子");
+fAccum.add(accumU.uSnowFlatThreshold, "value", 0, 1, 0.01).name("平坦度阈值");
+fAccum.addColor({ c: "#eaf1ff" }, "c").name("颜色").onChange((v: string) => accumU.uSnowColor.value.set(v));
+fAccum.add(accumU.uSnowRoughness, "value", 0.3, 1, 0.01).name("粗糙度");
+fAccum.add(accumU.uSnowBump, "value", 0, 1.5, 0.01).name("凹凸强度");
+fAccum.add(accumU.uSnowBumpScale, "value", 0.5, 8, 0.05).name("凹凸尺度");
+fAccum.add(accumU.uSnowSparkle, "value", 0, 1, 0.01).name("闪光强度");
+fAccum.add(accumU.uSnowSparkleScale, "value", 30, 300, 1).name("闪光密度");
 fAccum.close();
 fSnow.close();
 
 // ---- rain GUI (master toggle + rainfall + wetness + lightning) ----
-const fRain = gui.addFolder("rain");
-fRain.add(rainState, "enabled").name("enabled").onChange(applyRainEnabled);
-fRain.add(studio, "lightning").name("⚡ lightning");
-const fRainfall = fRain.addFolder("rainfall");
-fRainfall.add(rainState, "density", 0, 1, 0.01).name("density").onChange((v: number) => rain.setDensity(v));
-fRainfall.add(rain.uniforms.uSpeed, "value", 2, 60, 0.5).name("fall speed");
-fRainfall.add(rain.uniforms.uLength, "value", 0.2, 4, 0.01).name("streak length");
-fRainfall.add(rain.uniforms.uWidth, "value", 0.002, 0.05, 0.001).name("streak width");
-fRainfall.add(rain.uniforms.uOpacity, "value", 0, 1, 0.01).name("opacity");
-fRainfall.addColor({ c: "#b4b8bf" }, "c").name("color").onChange((v: string) => rain.uniforms.uColor.value.set(v));
-fRainfall.add(rain.uniforms.uVolume.value, "y", 10, 80, 1).name("fall height");
-fRainfall.add(rainWind, "strength", 0, 25, 0.1).name("wind").onChange(applyRainWind);
-fRainfall.add(rainWind, "direction", 0, 360, 1).name("wind dir").onChange(applyRainWind);
+const fRain = gui.addFolder("雨景");
+fRain.add(rainState, "enabled").name("启用").onChange(applyRainEnabled);
+fRain.add(studio, "lightning").name("⚡ 触发闪电");
+const fRainfall = fRain.addFolder("降雨");
+fRainfall.add(rainState, "density", 0, 1, 0.01).name("密度").onChange((v: number) => rain.setDensity(v));
+fRainfall.add(rain.uniforms.uSpeed, "value", 2, 60, 0.5).name("下落速度");
+fRainfall.add(rain.uniforms.uLength, "value", 0.2, 4, 0.01).name("雨丝长度");
+fRainfall.add(rain.uniforms.uWidth, "value", 0.002, 0.05, 0.001).name("雨丝宽度");
+fRainfall.add(rain.uniforms.uOpacity, "value", 0, 1, 0.01).name("不透明度");
+fRainfall.addColor({ c: "#b4b8bf" }, "c").name("颜色").onChange((v: string) => rain.uniforms.uColor.value.set(v));
+fRainfall.add(rain.uniforms.uVolume.value, "y", 10, 80, 1).name("下落高度");
+fRainfall.add(rainWind, "strength", 0, 25, 0.1).name("风力").onChange(applyRainWind);
+fRainfall.add(rainWind, "direction", 0, 360, 1).name("风向（°）").onChange(applyRainWind);
 fRainfall.close();
-const fWet = fRain.addFolder("wetness");
-fWet.add(wetU.uPuddleCoverage, "value", 0, 1, 0.01).name("coverage");
-fWet.add(wetU.uPuddleScale, "value", 0.02, 2, 0.01).name("mask scale");
-fWet.add(wetU.uPuddleEdge, "value", 0.001, 0.4, 0.001).name("mask softness");
-fWet.add(wetU.uPuddleHeightVar, "value", 0, 2, 0.01).name("height variation");
-fWet.add(wetU.uPuddleSeed.value, "x", -50, 50, 0.1).name("seed x").listen();
-fWet.add(wetU.uPuddleSeed.value, "y", -50, 50, 0.1).name("seed y").listen();
+const fWet = fRain.addFolder("湿润与积水");
+fWet.add(wetU.uPuddleCoverage, "value", 0, 1, 0.01).name("覆盖率");
+fWet.add(wetU.uPuddleScale, "value", 0.02, 2, 0.01).name("水渍尺度");
+fWet.add(wetU.uPuddleEdge, "value", 0.001, 0.4, 0.001).name("水渍边缘柔和度");
+fWet.add(wetU.uPuddleHeightVar, "value", 0, 2, 0.01).name("高度变化");
+fWet.add(wetU.uPuddleSeed.value, "x", -50, 50, 0.1).name("随机种子 X").listen();
+fWet.add(wetU.uPuddleSeed.value, "y", -50, 50, 0.1).name("随机种子 Y").listen();
 fWet.add({ randomize: () => wetU.uPuddleSeed.value.set((Math.random() - 0.5) * 100, (Math.random() - 0.5) * 100) },
-  "randomize").name("🎲 randomize seed");
-fWet.add(wetU.uWetness, "value", 0, 1, 0.01).name("surface wetness");
-fWet.add(wetU.uWaterDarkness, "value", 0, 1, 0.01).name("wet darkness");
-fWet.add(wetU.uPuddleRoughness, "value", 0, 0.5, 0.001).name("reflection roughness");
-fWet.add(wetU.uDropletAmount, "value", 0, 1, 0.01).name("droplet beading");
-fWet.add(wetU.uDropletScale, "value", 2, 40, 0.5).name("droplet density");
-fWet.add(wetU.uTopPuddle, "value", 0, 1, 0.01).name("top puddles");
-fWet.add(wetU.uFlatThreshold, "value", 0.2, 0.99, 0.01).name("flatness");
-fWet.add(wetU.uRainRipple, "value", 0, 0.3, 0.001).name("ripple strength");
-fWet.add(wetU.uRippleScale, "value", 1, 20, 0.1).name("ripple scale");
-fWet.add(wetU.uRippleSpeed, "value", 0, 4, 0.01).name("ripple speed");
-fWet.add(wetU.uRippleDensity, "value", 0, 1, 0.01).name("ripple density");
+  "randomize").name("🎲 更换随机种子");
+fWet.add(wetU.uWetness, "value", 0, 1, 0.01).name("表面湿润度");
+fWet.add(wetU.uWaterDarkness, "value", 0, 1, 0.01).name("湿润变暗程度");
+fWet.add(wetU.uPuddleRoughness, "value", 0, 0.5, 0.001).name("反射粗糙度");
+fWet.add(wetU.uDropletAmount, "value", 0, 1, 0.01).name("水珠凝结量");
+fWet.add(wetU.uDropletScale, "value", 2, 40, 0.5).name("水珠密度");
+fWet.add(wetU.uTopPuddle, "value", 0, 1, 0.01).name("顶部积水");
+fWet.add(wetU.uFlatThreshold, "value", 0.2, 0.99, 0.01).name("平坦度阈值");
+fWet.add(wetU.uRainRipple, "value", 0, 0.3, 0.001).name("波纹强度");
+fWet.add(wetU.uRippleScale, "value", 1, 20, 0.1).name("波纹尺度");
+fWet.add(wetU.uRippleSpeed, "value", 0, 4, 0.01).name("波纹速度");
+fWet.add(wetU.uRippleDensity, "value", 0, 1, 0.01).name("波纹密度");
 fWet.close();
 fRain.close();
 
@@ -595,7 +610,7 @@ fpsEl.style.cssText =
   "color:#9fe870;font:12px/1.3 ui-monospace,monospace;pointer-events:none;display:none";
 document.body.appendChild(fpsEl);
 let fpsT = performance.now(), fpsN = 0;
-gui.add(fps, "enabled").name("fps").onChange((v: boolean) => (fpsEl.style.display = v ? "block" : "none"));
+gui.add(fps, "enabled").name("显示帧率").onChange((v: boolean) => (fpsEl.style.display = v ? "block" : "none"));
 
 // dev hooks for headless screenshots (tools/screenshot.mjs)
 const devWindow = window as unknown as {
@@ -688,10 +703,9 @@ function warm(kind: BuildingKind): Promise<void> {
  */
 async function warmUp(progress: (f: number, label: string) => void): Promise<void> {
   const kinds = (["French", "New York", "Chinese"] as BuildingKind[]).filter(k => k === "French" || graphs[k]);
-  const names: Record<BuildingKind, string> = { French: "Paris", "New York": "New York", Chinese: "中国" };
   for (let i = 0; i < kinds.length; i++) {
     const kind = kinds[i];
-    progress(i / kinds.length, `compiling shaders · ${names[kind]}`);
+    progress(i / kinds.length, `正在编译着色器 · ${BUILDING_LABELS[kind]}`);
     await nextFrame();
     which.building = kind;
     regenerate(); // cached: a swap
@@ -702,7 +716,7 @@ async function warmUp(progress: (f: number, label: string) => void): Promise<voi
     warmDone.add(kind);
     warmed.set(kind, Promise.resolve());
   }
-  progress(1, "compiling shaders");
+  progress(1, "正在编译着色器");
 }
 
 async function init(): Promise<void> {
@@ -710,7 +724,7 @@ async function init(): Promise<void> {
   // 1 · stream everything at once: the French kit + stage, and both graph buildings
   const NET = 0.55;
   const untrack = trackNetwork((done, total) => pre.set((NET * done) / Math.max(total, 1)));
-  pre.set(0, "streaming assets");
+  pre.set(0, "正在加载场景资源…");
   const graphKinds: GraphKind[] = ["New York", "Chinese"];
   const graphsReady = graphKinds.map(k =>
     prepareGraph(k).catch(err => {
@@ -745,9 +759,9 @@ async function init(): Promise<void> {
   // 2 · build each building (and the city around it) once — the graphs
   //     evaluate on the main thread, the preloader keeps animating meanwhile
   const steps: [BuildingKind, string, number][] = [
-    ["French", "Paris · assembling the Haussmann facades", 0.05],
-    ["New York", "New York · evaluating the geometry nodes", 0.12],
-    ["Chinese", "中国 · evaluating the geometry nodes", 0.16],
+    ["French", "巴黎 · 正在生成奥斯曼风格立面", 0.05],
+    ["New York", "纽约 · 正在构建几何节点模型", 0.12],
+    ["Chinese", "中国 · 正在构建几何节点模型", 0.16],
   ];
   let at = NET;
   for (const [kind, label, span] of steps) {
@@ -759,7 +773,7 @@ async function init(): Promise<void> {
     at += span;
   }
   // 3 · compile every building's shaders
-  await pre.step("compiling shaders", at, 0.99, sub => warmUp((f, label) => {
+  await pre.step("正在编译着色器", at, 0.99, sub => warmUp((f, label) => {
     sub(f);
     pre.set(0, label);
   }));
@@ -803,7 +817,7 @@ window.addEventListener("message", event => {
 
 init().catch(err => {
   console.error(err);
-  preloader.fail(`failed to load: ${err}`);
+  preloader.fail(`场景加载失败：${err}`);
 });
 
 // size is checked every frame: robust to hidden/zero-size viewports and to

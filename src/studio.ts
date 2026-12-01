@@ -861,56 +861,67 @@ export class Studio {
   // --- GUI ---
 
   addGui(gui: GUI): GUI {
-    const f = gui.addFolder("🎬 lighting set");
+    const f = gui.addFolder("🎬 灯光布置");
     const L = this.look;
     const ch = () => this.touch();
-    const moods = Object.keys(MOODS) as Mood[];
-    f.add(this, "mood", moods).name("mood").onChange((m: Mood) => this.setMood(m)).listen();
-    f.add(L, "exposure", 0.2, 3, 0.01).name("exposure").onChange(ch).listen();
+    const moods = {
+      "建筑日光": "Architectural",
+      "摄影棚布光": "Studio",
+      "黄金时刻": "Golden Hour",
+      "蓝调时刻": "Blue Hour",
+      "午夜黑色电影": "Midnight Noir",
+      "阴天": "Overcast",
+      "风暴": "Storm",
+      "晴天": "Clear Day",
+      "霓虹夜景": "Neon Night",
+    } satisfies Record<string, Mood>;
+    f.add(this, "mood", moods).name("灯光预设").onChange((m: Mood) => this.setMood(m)).listen();
+    f.add(L, "exposure", 0.2, 3, 0.01).name("曝光").onChange(ch).listen();
 
     const light = (name: string, prefix: "key" | "fill" | "rim", max: number) => {
       const lf = f.addFolder(name);
-      lf.addColor(L, `${prefix}Color`).name("color").onChange(ch).listen();
-      lf.add(L, `${prefix}Intensity`, 0, max, 0.01).name("intensity").onChange(ch).listen();
-      lf.add(L, `${prefix}Azimuth`, -180, 360, 1).name("azimuth °").onChange(ch).listen();
-      lf.add(L, `${prefix}Elevation`, 2, 89, 1).name("elevation °").onChange(ch).listen();
+      lf.addColor(L, `${prefix}Color`).name("颜色").onChange(ch).listen();
+      lf.add(L, `${prefix}Intensity`, 0, max, 0.01).name("强度").onChange(ch).listen();
+      lf.add(L, `${prefix}Azimuth`, -180, 360, 1).name("方位角（°）").onChange(ch).listen();
+      lf.add(L, `${prefix}Elevation`, 2, 89, 1).name("仰角（°）").onChange(ch).listen();
       lf.close();
       return lf;
     };
-    light("key light", "key", 10).add(L, "keySoftness", 0, 12, 0.1).name("shadow softness").onChange(ch).listen();
-    light("fill light", "fill", 4);
-    light("rim light", "rim", 15).add(L, "beam", 0, 1.5, 0.01).name("volumetric beam").onChange(ch).listen();
+    light("主光", "key", 10).add(L, "keySoftness", 0, 12, 0.1).name("阴影柔和度").onChange(ch).listen();
+    light("补光", "fill", 4);
+    light("轮廓光", "rim", 15).add(L, "beam", 0, 1.5, 0.01).name("体积光束").onChange(ch).listen();
 
-    const amb = f.addFolder("ambient & practicals");
-    amb.addColor(L, "skyColor").name("sky bounce").onChange(ch).listen();
-    amb.addColor(L, "groundColor").name("ground bounce").onChange(ch).listen();
-    amb.add(L, "hemiIntensity", 0, 3, 0.01).name("bounce").onChange(ch).listen();
-    amb.add(L, "envIntensity", 0, 2, 0.01).name("reflections (IBL)").onChange(ch).listen();
-    amb.addColor(L, "uplightColor").name("uplight color").onChange(ch).listen();
-    amb.add(L, "uplights", 0, 4, 0.01).name("facade uplights").onChange(ch).listen();
-    amb.add(L, "interior", 0, 6, 0.05).name("room lights").onChange(ch).listen();
+    const amb = f.addFolder("环境光与灯具");
+    amb.addColor(L, "skyColor").name("天空漫射色").onChange(ch).listen();
+    amb.addColor(L, "groundColor").name("地面反射色").onChange(ch).listen();
+    amb.add(L, "hemiIntensity", 0, 3, 0.01).name("半球光强度").onChange(ch).listen();
+    amb.add(L, "envIntensity", 0, 2, 0.01).name("环境反射强度").onChange(ch).listen();
+    amb.addColor(L, "uplightColor").name("立面灯颜色").onChange(ch).listen();
+    amb.add(L, "uplights", 0, 4, 0.01).name("立面灯亮度").onChange(ch).listen();
+    amb.add(L, "interior", 0, 6, 0.05).name("室内灯亮度").onChange(ch).listen();
     amb.close();
 
-    const atm = f.addFolder("atmosphere & backdrop");
-    atm.addColor(L, "fogColor").name("haze color").onChange(ch).listen();
-    atm.add(L, "fogDensity", 0, 0.08, 0.0005).name("haze density").onChange(ch).listen();
-    atm.add(L, "fogFalloff", 0.005, 0.4, 0.001).name("haze height falloff").onChange(ch).listen();
-    atm.addColor(L, "horizon").name("backdrop horizon").onChange(ch).listen();
-    atm.addColor(L, "zenith").name("backdrop top").onChange(ch).listen();
-    atm.addColor(L, "glowColor").name("glow color").onChange(ch).listen();
-    atm.add(L, "glow", 0, 3, 0.01).name("glow").onChange(ch).listen();
-    atm.add(L, "glowOnRim", 0, 1, 0.01).name("glow key ↔ rim").onChange(ch).listen();
-    atm.add(L, "sun", 0, 2, 0.01).name("sun / moon disk").onChange(ch).listen();
-    atm.add(L, "stars", 0, 2, 0.01).name("stars").onChange(ch).listen();
-    atm.add(L, "clouds", 0, 1, 0.01).name("clouds").onChange(ch).listen();
-    atm.addColor(L, "cloudColor").name("cloud color").onChange(ch).listen();
+    const atm = f.addFolder("大气与背景");
+    atm.addColor(L, "fogColor").name("雾色").onChange(ch).listen();
+    atm.add(L, "fogDensity", 0, 0.08, 0.0005).name("雾浓度").onChange(ch).listen();
+    atm.add(L, "fogFalloff", 0.005, 0.4, 0.001).name("雾的高度衰减").onChange(ch).listen();
+    atm.addColor(L, "horizon").name("地平线颜色").onChange(ch).listen();
+    atm.addColor(L, "zenith").name("天顶颜色").onChange(ch).listen();
+    atm.addColor(L, "glowColor").name("光晕颜色").onChange(ch).listen();
+    atm.add(L, "glow", 0, 3, 0.01).name("光晕强度").onChange(ch).listen();
+    atm.add(L, "glowOnRim", 0, 1, 0.01).name("光晕方向").onChange(ch).listen();
+    atm.add(L, "sun", 0, 2, 0.01).name("日月亮度").onChange(ch).listen();
+    atm.add(L, "stars", 0, 2, 0.01).name("星光亮度").onChange(ch).listen();
+    atm.add(L, "clouds", 0, 1, 0.01).name("云量").onChange(ch).listen();
+    atm.addColor(L, "cloudColor").name("云层颜色").onChange(ch).listen();
     atm.close();
 
-    const cf = f.addFolder("🏙 city");
-    cf.add(this, "environment", ["City", "Stage"]).name("environment").onChange((e: Environment) => this.setEnvironment(e));
-    cf.add(L, "cityLight", 0, 1, 0.01).name("key on the city").onChange(ch).listen();
-    cf.add(this.city, "fadeOn").name("clear the view");
-    cf.add({ reseed: () => { this.city.reseed(Math.floor(Math.random() * 1e6)); this.envDue = 0; } }, "reseed").name("🎲 new city");
+    const cf = f.addFolder("🏙 城市环境");
+    const environments = { "城市": "City", "摄影棚": "Stage" } satisfies Record<string, Environment>;
+    cf.add(this, "environment", environments).name("场景环境").onChange((e: Environment) => this.setEnvironment(e));
+    cf.add(L, "cityLight", 0, 1, 0.01).name("城市主光强度").onChange(ch).listen();
+    cf.add(this.city, "fadeOn").name("避让遮挡建筑");
+    cf.add({ reseed: () => { this.city.reseed(Math.floor(Math.random() * 1e6)); this.envDue = 0; } }, "reseed").name("🎲 重新生成城市");
     return f;
   }
 
@@ -918,13 +929,13 @@ export class Studio {
   addGradeGui(f: GUI): void {
     const L = this.look;
     const ch = () => this.touch();
-    f.add(L, "contrast", 0.7, 1.6, 0.01).name("contrast").onChange(ch).listen();
-    f.add(L, "saturation", 0, 2, 0.01).name("saturation").onChange(ch).listen();
-    f.add(L, "temperature", -0.5, 0.5, 0.01).name("white balance").onChange(ch).listen();
-    f.addColor(L, "shadowTint").name("shadow tint").onChange(ch).listen();
-    f.addColor(L, "highlightTint").name("highlight tint").onChange(ch).listen();
-    f.add(L, "splitTone", 0, 1, 0.01).name("split toning").onChange(ch).listen();
-    f.add(L, "vignette", 0, 1.5, 0.01).name("vignette").onChange(ch).listen();
-    f.add(L, "grain", 0, 0.2, 0.005).name("film grain").onChange(ch).listen();
+    f.add(L, "contrast", 0.7, 1.6, 0.01).name("对比度").onChange(ch).listen();
+    f.add(L, "saturation", 0, 2, 0.01).name("饱和度").onChange(ch).listen();
+    f.add(L, "temperature", -0.5, 0.5, 0.01).name("白平衡").onChange(ch).listen();
+    f.addColor(L, "shadowTint").name("暗部色调").onChange(ch).listen();
+    f.addColor(L, "highlightTint").name("高光色调").onChange(ch).listen();
+    f.add(L, "splitTone", 0, 1, 0.01).name("分离色调强度").onChange(ch).listen();
+    f.add(L, "vignette", 0, 1.5, 0.01).name("暗角").onChange(ch).listen();
+    f.add(L, "grain", 0, 0.2, 0.005).name("胶片颗粒").onChange(ch).listen();
   }
 }

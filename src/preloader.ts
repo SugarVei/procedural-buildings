@@ -69,7 +69,7 @@ export class Preloader {
 
   /** complete the model, then fade out; resolves once the scene is revealed */
   async done(): Promise<void> {
-    this.set(1, "ready");
+    this.set(1, "加载完成");
     this.shown = 1;
     this.draw();
     await new Promise(r => setTimeout(r, 700));
